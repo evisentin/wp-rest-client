@@ -8,8 +8,13 @@ FROM wordpress:${WORDPRESS_VERSION}
 RUN echo "Using base image: wordpress:${WORDPRESS_VERSION}"
 
 # Install OpenSSL so we can generate a self-signed certificate.
-RUN apt-get -o Acquire::Check-Valid-Until=false update && \
-    apt-get install -y --no-install-recommends openssl
+# The official WordPress images already ship the openssl binary, so only install it
+# when missing. This avoids apt failures on older images built on EOL Debian
+# releases (e.g. 6.3 on bullseye), whose packages are no longer on the mirrors.
+RUN command -v openssl >/dev/null 2>&1 || \
+    (apt-get -o Acquire::Check-Valid-Until=false update && \
+     apt-get install -y --no-install-recommends openssl && \
+     rm -rf /var/lib/apt/lists/*)
 
 # Enable Apache's SSL module so the server can handle HTTPS (port 443).
 # Create a dedicated directory to store the TLS private key and certificate.

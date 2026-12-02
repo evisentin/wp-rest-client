@@ -25,6 +25,8 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import static io.github.evisentin.wordpress.test.integration.TestFileUtils.deleteIfExists;
 import static org.apache.commons.lang3.StringUtils.trimToEmpty;
@@ -748,12 +750,21 @@ public abstract class BaseWordPressIntegrationTest implements WithAssertions {
         }
     }
 
-    private static ImageFromDockerfile wordpressHttpsImage(final String version) {
-        log.info(">>>> Building WordPress test image from base image wordpress:{}", version);
+    /**
+     * One image build per WordPress version per JVM. Test classes run concurrently, and building the same tag in
+     * parallel races on the tag: a container can look it up mid-retag, miss it locally and try to pull it from
+     * Docker Hub (404). Sharing the {@link ImageFromDockerfile} future makes every class wait on a single build.
+     */
+    private static final Map<String, ImageFromDockerfile> WORDPRESS_IMAGES = new ConcurrentHashMap<>();
 
-        return new ImageFromDockerfile("wordpress-https-test:" + version, false)
-                .withFileFromClasspath("Dockerfile", "docker/wordpress-https/Dockerfile")
-                .withFileFromClasspath("wordpress-ssl.conf", "docker/wordpress-https/wordpress-ssl.conf")
-                .withBuildArg("WORDPRESS_VERSION", version);
+    private static ImageFromDockerfile wordpressHttpsImage(final String version) {
+        return WORDPRESS_IMAGES.computeIfAbsent(version, v -> {
+            log.info(">>>> Building WordPress test image from base image wordpress:{}", v);
+
+            return new ImageFromDockerfile("wordpress-https-test:" + v, false)
+                    .withFileFromClasspath("Dockerfile", "docker/wordpress-https/Dockerfile")
+                    .withFileFromClasspath("wordpress-ssl.conf", "docker/wordpress-https/wordpress-ssl.conf")
+                    .withBuildArg("WORDPRESS_VERSION", v);
+        });
     }
 }
