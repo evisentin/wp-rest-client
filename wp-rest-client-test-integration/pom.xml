@@ -43,7 +43,18 @@
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-plugin</artifactId>
         <configuration>
-          <skipTests>${skip.module.tests}</skipTests>
+          <skipTests>true</skipTests>
+        </configuration>
+      </plugin>
+      <!-- Failsafe records test failures and checks them in verify, after the HTML report is written. -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-failsafe-plugin</artifactId>
+        <configuration>
+          <skipITs>${skip.module.tests}</skipITs>
+          <includes>
+            <include>**/*IntegrationTest.java</include>
+          </includes>
           <properties>
             <configurationParameters>
               junit.jupiter.execution.parallel.enabled = true
@@ -55,21 +66,30 @@
             </configurationParameters>
           </properties>
         </configuration>
+        <executions>
+          <execution>
+            <goals>
+              <goal>integration-test</goal>
+              <goal>verify</goal>
+            </goals>
+          </execution>
+        </executions>
       </plugin>
       <!-- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-surefire-report-plugin</artifactId>
         <configuration>
-          <skipSurefireReport>${skip.module.tests}</skipSurefireReport>
+          <skipFailsafeReport>${skip.module.tests}</skipFailsafeReport>
           <outputDirectory>${project.build.directory}/site/surefire</outputDirectory>
+          <outputName>surefire</outputName>
         </configuration>
         <executions>
           <execution>
             <id>generate-test-report</id>
-            <phase>verify</phase>
+            <phase>post-integration-test</phase>
             <goals>
-              <goal>report</goal>
+              <goal>failsafe-report-only</goal>
             </goals>
           </execution>
         </executions>
