@@ -9,8 +9,8 @@ documentation: <https://developer.wordpress.org/rest-api/reference/>.
 
 ## Tested WordPress Versions
 
-The supported APIs are covered by integration tests in the `wp-rest-client-test-integration`
-module and are continuously validated against the following WordPress versions:
+The `wp-rest-client-test-integration` module tests the supported APIs against
+the WordPress versions listed below.
 
 | WordPress Version | Tested |
 |-------------------|:------:|
@@ -20,11 +20,13 @@ module and are continuously validated against the following WordPress versions:
 | 6.6.x             |   ✅   |
 | 6.7.x             |   ✅   |
 | 6.8.x             |   ✅   |
+| 6.9.x             |   ✅   |
 | 7.0.x             |   ✅   |
 | 7.1.x             |   ✅   |
+| 7.2.x             |   ✅   |
 
-> Integration tests are executed against all supported WordPress versions to help
-> ensure API compatibility and detect regressions across releases.
+The JWT tests download the `wp-rest-api-authentication` plugin from WordPress.org
+during setup. If the download fails, the affected tests stop before making API requests.
 
 ---
 
